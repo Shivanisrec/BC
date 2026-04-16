@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.0;
+
+contract SmartToll {
+
+    address public owner;
+    uint public tollFee;
+
+    mapping(address => bool) public registered;
+    mapping(address => uint) public balance;
+
+    constructor(uint _tollFee) {
+        owner = msg.sender;
+        tollFee = _tollFee;
+    }
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Only owner");
+        _;
+    }
+
+    // Register vehicle
+    function register() public {
+        registered[msg.sender] = true;
+    }
+
+    // Add money
+    function addBalance() public payable {
+        require(registered[msg.sender], "Register first");
+        balance[msg.sender] += msg.value;
+    }
+
+    // Pay toll
+    function payToll() public {
+        require(registered[msg.sender], "Register first");
+        require(balance[msg.sender] >= tollFee, "Not enough balance");
+
+        balance[msg.sender] -= tollFee;
+    }
+
+    // Withdraw money (owner)
+    // function withdraw() public onlyOwner {
+    //     (bool success, ) = payable(owner).call{value: address(this).balance}("");
+    //     require(success, "Failed");
+    // }
+
+    // Check balance
+    function checkBalance() public view returns (uint) {
+        return balance[msg.sender];
+    }
+}

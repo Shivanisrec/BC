@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.0;
+
+contract ClinicalTrial {
+
+    address public admin;
+    uint256 public participantCount;
+
+    constructor() {
+        admin = msg.sender;
+        participantCount = 0;
+    }
+
+    // Modifier to restrict access
+    modifier onlyAdmin() {
+        require(msg.sender == admin, "Not authorized");
+        _;
+    }
+
+    // Structure to represent a participant
+    struct Participant {
+        uint256 id;
+        address participantAddress;
+        string name;
+        bool enrolled;
+        uint256 trialData;
+    }
+
+    // Mappings
+    mapping(uint256 => Participant) public participants;
+    mapping(address => bool) public hasParticipated;
+
+    // Enroll participant (only admin)
+    function enrollParticipant(address _addr, string memory _name) public onlyAdmin {
+        require(!hasParticipated[_addr], "Already enrolled");
+
+        participantCount++;
+
+        participants[participantCount] = Participant(
+            participantCount,
+            _addr,
+            _name,
+            true,
+            0
+        );
+
+        hasParticipated[_addr] = true;
+    }
+
+    // Record trial data (only admin)
+    function recordTrialData(uint256 _id, uint256 _data) public onlyAdmin {
+        require(participants[_id].enrolled, "Participant not found");
+
+        participants[_id].trialData = _data;
+    }
+
+    // Get participant details
+    function getParticipantData(uint256 _id)
+        public
+        view
+        returns (
+            uint256,
+            address,
+            string memory,
+            bool,
+            uint256
+        )
+    {
+        Participant memory p = participants[_id];
+        return (p.id, p.participantAddress, p.name, p.enrolled, p.trialData);
+    }
+}

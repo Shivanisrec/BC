@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.0;
+
+contract Voting {
+
+    // Structure to represent a candidate
+    struct Candidate {
+        uint id;
+        string name;
+        uint voteCount;
+    }
+
+    // Mapping to store candidates by their ID
+    mapping(uint => Candidate) public candidates;
+
+    // Mapping to track if an address has already voted
+    mapping(address => bool) public voters;
+
+    // Array to store candidate IDs
+    uint[] public candidateIds;
+
+    // Event to log when a vote is cast
+    event Voted(uint indexed candidateId);
+
+    // Constructor to initialize candidates
+    constructor(string[] memory _candidateNames) {
+        for (uint i = 0; i < _candidateNames.length; i++) {
+            addCandidate(_candidateNames[i]);
+        }
+    }
+
+    // Function to add a candidate
+    function addCandidate(string memory _name) private {
+        uint id = candidateIds.length;
+        candidates[id] = Candidate(id, _name, 0);
+        candidateIds.push(id);
+    }
+
+    // Function to cast a vote
+    function vote(uint _candidateId) public {
+
+        // Check if sender has already voted
+        require(!voters[msg.sender], "You have already voted.");
+
+        // Check if candidate ID is valid
+        require(_candidateId < candidateIds.length, "Invalid candidate ID.");
+
+        // Increment vote count
+        candidates[_candidateId].voteCount++;
+
+        // Mark sender as voted
+        voters[msg.sender] = true;
+
+        // Emit event
+        emit Voted(_candidateId);
+    }
+
+    // Get total number of candidates
+    function getCandidateCount() public view returns (uint) {
+        return candidateIds.length;
+    }
+
+    // Get candidate details
+    function getCandidate(uint _candidateId)
+        public
+        view
+        returns (string memory, uint)
+    {
+        require(_candidateId < candidateIds.length, "Invalid candidate ID.");
+
+        Candidate memory c = candidates[_candidateId];
+        return (c.name, c.voteCount);
+    }
+}

@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.0;
+
+contract LandRegistration {
+
+    struct Land {
+        uint id;
+        address payable owner;
+        uint price;
+        bool available;
+        address requester;
+    }
+
+    mapping(uint => Land) public lands;
+
+    // Register land
+    function registerLand(uint _id, uint _price) public {
+        lands[_id] = Land({
+            id: _id,
+            owner: payable(msg.sender),
+            price: _price,
+            available: false,
+            requester: address(0)
+        });
+    }
+
+    // Make land available for sale
+    function makeAvailable(uint _id) public {
+        require(lands[_id].owner == msg.sender, "Not owner");
+        lands[_id].available = true;
+    }
+
+    // Request to buy land
+    function requestLand(uint _id) public {
+        require(lands[_id].available, "Not available");
+        lands[_id].requester = msg.sender;
+        lands[_id].available = false;
+    }
+
+    // Buy land
+    function buyLand(uint _id) public payable {
+    Land storage l = lands[_id];
+
+    require(l.requester == msg.sender, "Not requested");
+    require(msg.value >= l.price, "Not enough money");
+
+    address payable oldOwner = l.owner;
+
+    // FIXED LINE
+    (bool success, ) = oldOwner.call{value: l.price}("");
+    require(success, "Payment failed");
+
+    l.owner = payable(msg.sender);
+    l.requester = address(0);
+    l.available = false;
+}
+
+    // View land details
+    function getLand(uint _id)
+        public
+        view
+        returns (uint, address, uint, bool, address)
+    {
+        Land memory l = lands[_id];
+        return (l.id, l.owner, l.price, l.available, l.requester);
+    }
+}
